@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telemetry Intelligence</title>
+  <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
+        <!-- three partitions of a log, one offset running ahead -->
+        <rect x="2" y="6" width="22" height="5" rx="1"/><rect x="2" y="15.5" width="32" height="5" rx="1"/><rect x="2" y="25" width="14" height="5" rx="1"/>
+      </svg>
+      <div>
+        <h1>Telemetry Intelligence</h1>
+        <p>Every Kafka anomaly, triaged and sent to whoever owns the fix</p>
+      </div>
+    </div>
+    <div class="clock" aria-live="off">
+      <span class="clock-value" id="clock">--:--</span>
+      <span class="clock-label">cluster time</span>
+    </div>
+    <div class="feed" id="feed" data-state="waiting">
+      <span class="feed-dot" aria-hidden="true"></span>
+      <span id="feed-text">Connecting</span>
+    </div>
+  </header>
+
+  <div class="alert" id="alert" hidden role="alert"></div>
+
+  <main>
+    <section class="board" aria-label="Kafka components">
+      <p class="empty" id="board-empty">Waiting for the first metrics. Start them with <code>uv run metrics-sim</code>.</p>
+      <div class="lane" id="lane-CONSUMER" hidden>
+        <h2>Consumer groups <span>lag against SLO</span></h2>
+        <div class="tracks"></div>
+      </div>
+      <div class="lane" id="lane-PRODUCER" hidden>
+        <h2>Producers <span>p99 produce latency</span></h2>
+        <div class="tracks"></div>
+      </div>
+      <div class="lane" id="lane-BROKER" hidden>
+        <h2>Brokers <span>p99 request latency and replication</span></h2>
+        <div class="tracks"></div>
+      </div>
+    </section>
+
+    <section class="panel detect" aria-labelledby="detect-title">
+      <div class="panel-head">
+        <h2 id="detect-title">Flagged by Flink</h2>
+        <p>Windows that needed a second look, newest first</p>
+      </div>
+      <div class="panel-body" id="detect-body">
+        <div class="locked" id="detect-locked">
+          <strong>Nothing detected yet</strong>
+          <span>This fills in once the pipeline is running. Run <code>uv run pipeline</code>, then <code>uv run metrics-sim</code>.</span>
+        </div>
+        <table class="signals" id="signals" hidden>
+          <thead>
+            <tr><th>Time</th><th>Component</th><th>Signals</th><th class="num">Lag</th><th class="num">p99 latency</th></tr>
+          </thead>
+          <tbody id="signals-rows"></tbody>
+        </table>
+        <p class="quiet" id="signals-quiet" hidden>Detection is running. Nothing has needed a second look yet.</p>
+      </div>
+    </section>
+
+    <section class="panel triage" aria-labelledby="agent-title">
+      <div class="panel-head">
+        <h2 id="agent-title">Triage agent</h2>
+        <p>What each signal means, and who must act</p>
+      </div>
+      <div class="tally" id="tally" hidden>
+        <dl class="tally-counts">
+          <div class="t-ignore"><dd id="n-ignore">0</dd><dt>expected, nobody told</dt></div>
+          <div class="t-notify"><dd id="n-notify">0</dd><dt>sent to an app team</dt></div>
+          <div class="t-flag"><dd id="n-flag">0</dd><dt>paged to platform</dt></div>
+        </dl>
+        <div class="tally-bar" id="tally-bar" role="img" aria-label="Share of decisions"></div>
+        <p class="tally-note" id="tally-note"></p>
+      </div>
+      <div class="panel-body" id="agent-body">
+        <div class="locked" id="agent-locked">
+          <strong>No decisions yet</strong>
+          <span>The agent answers a few seconds after each signal. If the pipeline is not built yet, run <code>uv run pipeline</code>.</span>
+        </div>
+        <ol class="decisions" id="decisions" hidden></ol>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/dashboard.js"></script>
+</body>
+</html>

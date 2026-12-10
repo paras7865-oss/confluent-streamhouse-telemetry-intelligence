@@ -25,6 +25,7 @@ destroy = "telemetry_intelligence.destroy:main"
 setup-tables = "telemetry_intelligence.setup_tables:main"
 pipeline = "telemetry_intelligence.pipeline:main"
 metrics-sim = "telemetry_intelligence.simulator:main"
+dashboard = "telemetry_intelligence.dashboard.app:main"
 setup-rtce = "telemetry_intelligence.setup_rtce:main"
 
 [tool.hatch.build.targets.wheel]

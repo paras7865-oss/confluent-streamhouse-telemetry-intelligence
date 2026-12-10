@@ -1,0 +1,235 @@
+/* Telemetry Intelligence: a Kafka operations board.
+   The page is built like the thing it watches: components are tracks in lanes, each one a strip of
+   recent history read left to right, like a partition log. Deep ink-blue ground, warm paper text,
+   one pale-cyan trace colour. Sage, amber and coral are reserved for the agent's three decisions. */
+:root {
+  --ground: #161b2c;
+  --raised: #1e2539;
+  --rule: #313a54;
+  --paper: #ece8df;
+  --dim: #9aa3b8;
+  --trace: #7fc8dc;
+  --ignore: #74b592;
+  --notify: #e9a53f;
+  --page: #f2647d;
+  --sans: "IBM Plex Sans", "Source Sans 3", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --ident: "IBM Plex Mono", "JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--paper);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-direction: column;
+}
+
+code { font-family: var(--ident); font-size: 0.9em; color: var(--trace); }
+
+/* ---- masthead: no bar, just type on the ground ---------------------------- */
+
+.masthead {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 24px;
+  padding: 16px 28px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-mark { width: 34px; height: 34px; flex: none; fill: var(--trace); }
+.brand-mark rect:nth-child(2) { fill: var(--paper); }
+.brand h1 { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; }
+.brand p { margin: 0; font-size: 0.9rem; color: var(--dim); }
+
+.clock { display: flex; align-items: baseline; gap: 10px; }
+.clock-value { font-family: var(--ident); font-size: 2.5rem; font-weight: 500; line-height: 1; letter-spacing: -0.02em; }
+.clock-label { font-size: 0.9rem; color: var(--dim); }
+
+.feed { justify-self: end; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--dim); }
+.feed-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
+.feed[data-state="live"] { color: var(--paper); }
+.feed[data-state="live"] .feed-dot { background: var(--ignore); box-shadow: 0 0 0 4px rgba(116, 181, 146, 0.18); }
+.feed[data-state="offline"] .feed-dot { background: var(--page); }
+
+.alert {
+  margin: 12px 28px 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--page);
+  background: rgba(242, 100, 125, 0.12);
+  white-space: pre-line;
+}
+
+/* ---- layout: the board and what Flink flagged on the left, the agent down the right ---- */
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0 28px;
+  padding: 14px 28px 18px;
+}
+.board { grid-column: 1; grid-row: 1; min-width: 0; }
+.detect { grid-column: 1; grid-row: 2; margin-top: 14px; }
+.triage { grid-column: 2; grid-row: 1 / span 2; border-left: 1px solid var(--rule); padding-left: 28px; }
+
+.empty { margin: 0; padding: 26px; text-align: center; color: var(--dim); border: 1px dashed var(--rule); }
+
+/* ---- lanes and tracks ---------------------------------------------------------- */
+
+.lane + .lane { margin-top: 10px; }
+.lane h2 { margin: 0 0 3px; font-size: 0.95rem; font-weight: 600; }
+.lane h2 span { font-weight: 400; color: var(--dim); margin-left: 8px; }
+
+.track {
+  display: grid;
+  grid-template-columns: 186px minmax(120px, 1fr) 116px 164px 146px;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 10px 0 12px;
+  border-left: 3px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.tracks .track:first-child { border-top: 1px solid var(--rule); }
+.track[data-decision="IGNORE"] { border-left-color: var(--ignore); }
+.track[data-decision="NOTIFY_APP_TEAM"] { border-left-color: var(--notify); background: linear-gradient(90deg, rgba(233, 165, 63, 0.13), transparent 55%); }
+.track[data-decision="PAGE_PLATFORM"] { border-left-color: var(--page); background: linear-gradient(90deg, rgba(242, 100, 125, 0.16), transparent 55%); }
+
+.track-id { min-width: 0; }
+.track-name { display: block; font-family: var(--ident); font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track-owner { display: block; font-size: 0.74rem; color: var(--dim); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.spark { width: 100%; height: 30px; display: block; }
+.spark-line { fill: none; stroke: var(--trace); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.spark-limit { stroke: var(--dim); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.7; vector-effect: non-scaling-stroke; }
+.track.over .spark-line { stroke: var(--paper); }
+
+.track-value { text-align: right; white-space: nowrap; }
+.track-number { font-size: 1.25rem; font-weight: 600; }
+.track-unit { font-size: 0.78rem; color: var(--dim); margin-left: 4px; }
+.track.over .track-number { color: var(--page); }
+
+.track-fact { font-size: 0.8rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track-fact.bad { color: var(--page); }
+.track-decision { display: flex; align-items: center; justify-content: flex-end; gap: 7px; font-size: 0.78rem; color: var(--dim); white-space: nowrap; }
+
+/* ---- decision tag: an outlined tag, not a pill ------------------------------------ */
+
+.badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--dim);
+}
+.badge[data-decision="IGNORE"] { color: var(--ignore); }
+.badge[data-decision="NOTIFY_APP_TEAM"] { color: var(--ground); background: var(--notify); border-color: var(--notify); }
+.badge[data-decision="PAGE_PLATFORM"] { color: var(--ground); background: var(--page); border-color: var(--page); }
+.badge.none { border-style: dashed; font-weight: 400; }
+
+/* ---- panels ------------------------------------------------------------------------ */
+
+.panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.panel-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+.panel-head h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.panel-head p { margin: 0; font-size: 0.86rem; color: var(--dim); }
+.panel-body { flex: 1; min-height: 0; overflow-y: auto; padding-top: 4px; scrollbar-color: var(--rule) transparent; scrollbar-width: thin; }
+
+.locked {
+  height: 100%;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  color: var(--dim);
+  padding: 16px 4px;
+}
+.locked strong { color: var(--paper); font-size: 1.05rem; font-weight: 600; }
+.locked span { max-width: 52ch; }
+.quiet { color: var(--dim); margin: 10px 0; }
+
+.signals { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.signals th { text-align: left; font-weight: 400; color: var(--dim); font-size: 0.8rem; padding: 4px 10px 4px 0; position: sticky; top: 0; background: var(--ground); }
+.signals td { padding: 4px 10px 4px 0; border-top: 1px solid var(--rule); vertical-align: top; }
+.signals td:nth-child(1), .signals td:nth-child(2) { font-family: var(--ident); font-size: 0.84rem; white-space: nowrap; }
+.signals .num { text-align: right; padding-right: 0; padding-left: 16px; white-space: nowrap; }
+.chip { display: inline-block; margin: 0 6px 1px 0; font-size: 0.82rem; color: var(--paper); white-space: nowrap; }
+.chip::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--trace); }
+.chip.OFFLINE_PARTITIONS::before, .chip.UNDER_REPLICATED::before { background: var(--page); }
+.chip.LAG_SLO_BREACH::before, .chip.LATENCY_HIGH::before, .chip.THROTTLED::before, .chip.REBALANCING::before { background: var(--notify); }
+
+/* ---- tally: three figures over one proportional rule -------------------------------- */
+
+.tally { padding: 10px 0 10px; border-bottom: 1px solid var(--rule); }
+.tally-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 0 0 8px; }
+.tally-counts dd { margin: 0; font-size: 2.3rem; font-weight: 600; line-height: 1; }
+.tally-counts dt { font-size: 0.84rem; color: var(--dim); }
+.t-ignore dd { color: var(--ignore); }
+.t-notify dd { color: var(--notify); }
+.t-flag dd { color: var(--page); }
+.tally-bar { display: flex; height: 4px; gap: 2px; }
+.tally-bar span { display: block; height: 100%; transition: flex-grow 0.4s ease; }
+.tally-bar .seg-ignore { background: var(--ignore); }
+.tally-bar .seg-notify { background: var(--notify); }
+.tally-bar .seg-flag { background: var(--page); }
+.tally-note { margin: 8px 0 0; font-size: 0.86rem; color: var(--dim); max-width: 70ch; }
+
+/* ---- decisions -------------------------------------------------------------------- */
+
+.decisions { list-style: none; margin: 0; padding: 0; }
+.decision { padding: 10px 0 11px 12px; border-left: 3px solid var(--rule); margin-top: 10px; }
+.decision[data-decision="IGNORE"] { border-left-color: var(--ignore); }
+.decision[data-decision="NOTIFY_APP_TEAM"] { border-left-color: var(--notify); }
+.decision[data-decision="PAGE_PLATFORM"] { border-left-color: var(--page); }
+.decision-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.decision-who { font-family: var(--ident); font-size: 0.95rem; }
+.decision-when { color: var(--dim); font-size: 0.82rem; margin-left: auto; }
+.decision-reason { margin: 5px 0 0; max-width: 68ch; }
+.decision[data-decision="IGNORE"] .decision-reason { color: var(--dim); }
+.decision-action { margin: 4px 0 0; font-size: 0.9rem; color: var(--dim); max-width: 68ch; }
+.decision-action b { font-weight: 600; color: var(--paper); }
+.sms {
+  margin: 8px 0 0;
+  max-width: 62ch;
+  padding: 7px 11px 8px;
+  background: var(--raised);
+  border-radius: 3px;
+  font-size: 0.9rem;
+}
+.sms-label { display: block; font-family: var(--ident); font-size: 0.78rem; color: var(--trace); margin-bottom: 1px; }
+
+:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
+
+/* ---- small screens ------------------------------------------------------------------- */
+
+@media (max-width: 1150px) {
+  body { height: auto; }
+  main { grid-template-columns: 1fr; grid-template-rows: none; }
+  .board, .detect, .triage { grid-column: 1; grid-row: auto; }
+  .triage { border-left: 0; padding-left: 0; margin-top: 18px; }
+  .panel-body { max-height: 60vh; }
+  .masthead { grid-template-columns: 1fr; align-items: start; gap: 8px; }
+  .feed { justify-self: start; }
+  .track { grid-template-columns: minmax(0, 1fr) 110px; height: auto; padding: 6px 10px; row-gap: 2px; }
+  .track .spark, .track-fact { grid-column: 1 / -1; }
+  .track-decision { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tally-bar span { transition: none; }
+}

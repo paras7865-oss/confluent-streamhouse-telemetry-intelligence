@@ -92,7 +92,22 @@ uv run pipeline
 It submits the five files in [`pipeline/`](pipeline) in order. **You should see** five lines
 starting with `ok`, three of them `RUNNING`.
 
-### Step 4: Start the metrics
+### Step 4: Open the dashboard
+
+In a **second terminal**:
+
+```bash
+uv run dashboard
+```
+
+It opens http://localhost:8003: one card per component, the signals Flink raised, and the agent's
+decisions with the message it would post to the owning team. The cards fill in when the metrics
+start; the two lower panels unlock when the pipeline produces data. A card keeps showing the last
+decision made about its component. If the port is taken, add `--port 8010`.
+
+### Step 5: Start the metrics
+
+In a **third terminal**:
 
 ```bash
 uv run metrics-sim
@@ -112,7 +127,7 @@ seconds are quiet on purpose, while the anomaly detector learns each component's
 | 03:40-04:20 | `orders-api` | Produce latency 1.5 s with no throttling | `PAGE_PLATFORM` |
 | all run | `inventory-sync`, `broker-1` | Healthy controls | nothing to judge |
 
-### Step 5: Check the data in Flink SQL
+### Step 6: Check the data in Flink SQL
 
 Open the [Flink SQL workspace](https://confluent.cloud/go/flink), select your environment, and set
 the catalog and database from Step 2. Stop each `SELECT` when you are done with it.
@@ -130,7 +145,7 @@ FROM `incident_actions`
 WHERE decision <> 'IGNORE';
 ```
 
-### Step 6: Enable Lightning Tables and ask Claude
+### Step 7: Enable Lightning Tables and ask Claude
 
 In the Console, open [Topics](https://confluent.cloud/go/topics), select your environment and
 cluster, and click **+ Enable** in the **Lightning Tables** column for `component_profile` and
@@ -153,11 +168,21 @@ You are the platform on-call lead. Using only live data, write the incident summ
 for the last hour: what broke, who was told, and what is still open.
 ```
 
-### Step 7: Run it again, or tear it down
+### Step 8: Run it again, or tear it down
+
+Stop `metrics-sim` and the dashboard with Ctrl-C first.
 
 ```bash
 uv run pipeline --reset     # fresh pipeline; then run metrics-sim again
 uv run destroy              # remove everything deploy created
+```
+
+## Try it without a Confluent account
+
+```bash
+uv run dashboard --mock              # the dashboard on a built-in offline feed
+uv run metrics-sim --dry-run --fast  # print the readings
+uv run pipeline --dry-run            # print the pipeline SQL
 ```
 
 ## Commands
@@ -169,8 +194,9 @@ uv run destroy              # remove everything deploy created
 | `uv run setup-tables` | Creates the two source tables and seeds the profiles. Deploy runs it. `--drop` drops them first. |
 | `uv run pipeline` | Submits `pipeline/*.sql` in order. `--reset` rebuilds, `--drop` removes. `--dry-run` prints the SQL. |
 | `uv run metrics-sim` | Streams one run. `--loop` replays it, `--seed 7` changes the noise, `--dry-run --fast` prints the readings. |
+| `uv run dashboard` | Live dashboard at http://localhost:8003. `--mock` runs it offline with no keys, `--port` changes the port. |
 | `uv run setup-rtce` | Connects Claude Code to your Lightning Tables. `--check` only tests, `--remove` unregisters. |
-| `uv run pytest` | Checks the incident script and that the SQL and the code agree. |
+| `uv run pytest` | Checks the incident script and that the SQL, the code and the dashboard agree. |
 
 ## Troubleshooting
 
@@ -182,6 +208,8 @@ uv run destroy              # remove everything deploy created
 - **`decision` is NULL in `incident_actions`.** Look at `raw_response` and `agent_status` in the
   same row. An empty response usually means Confluent-hosted models or Streaming Agents are not
   enabled for your organization.
+- **The dashboard stays empty.** The reason is printed in its terminal and served at
+  http://localhost:8003/healthz.
 - **Statements stopped after a few hours.** In an existing environment they run as you and stop
   after 4 hours. Run `uv run pipeline --reset`.
 
@@ -207,4 +235,3 @@ has every metric; the ones that do not apply to a component type are 0.
 
 The components and their incidents are defined once, in `telemetry_intelligence/components.py`.
 After editing a profile there, run `uv run setup-tables --write-seed`.
-
