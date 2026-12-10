@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "telemetry-intelligence"
+version = "0.1.0"
+description = "Telemetry Intelligence: Kafka client and broker metrics on Confluent Cloud, with a streaming agent that triages each anomaly."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "python-dotenv>=1.0.0,<2.0",
+    "requests>=2.31.0",
+    "confluent-kafka[avro,schema-registry]>=2.4.0",
+    "fastapi>=0.110.0,<1.0",
+    "uvicorn[standard]>=0.29.0,<1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0.0"]
+
+[project.scripts]
+deploy = "telemetry_intelligence.deploy:main"
+destroy = "telemetry_intelligence.destroy:main"
+setup-tables = "telemetry_intelligence.setup_tables:main"
+pipeline = "telemetry_intelligence.pipeline:main"
+metrics-sim = "telemetry_intelligence.simulator:main"
+setup-rtce = "telemetry_intelligence.setup_rtce:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["telemetry_intelligence"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
