@@ -208,9 +208,3 @@ has every metric; the ones that do not apply to a component type are 0.
 The components and their incidents are defined once, in `telemetry_intelligence/components.py`.
 After editing a profile there, run `uv run setup-tables --write-seed`.
 
-## Credits
-
-Built the same way as [Energy Guardian](https://github.com/paras7865-oss/confluent-streamhouse-smart-energy-meter),
-which follows Confluent's [quickstart-streamhouse](https://github.com/confluentinc/quickstart-streamhouse)
-Agentic Pit Decisions lab. `terraform/core` and `setup-rtce` are adapted from that repo (Apache-2.0).
-All metrics are synthetic.
